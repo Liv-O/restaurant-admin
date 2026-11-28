@@ -33,3 +33,8 @@ export function getTableDetails(table: Table, now: Date) {
     }
   }
 }
+
+export function getTableLabel(tableId: string | null, tables: Table[]) {
+  const table = tables.find((t) => t.id === tableId);
+  return table ? `T${table.number}` : '—';
+}

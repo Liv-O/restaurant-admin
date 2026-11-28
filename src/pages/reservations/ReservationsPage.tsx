@@ -21,6 +21,7 @@ import useReservations from '@/features/reservations/useReservations';
 import useUpdateReservation from '@/features/reservations/useUpdateReservation';
 import useCreateReservation from '@/features/reservations/useCreateReservation';
 import useTables from '@/features/floor/useTables';
+import { getTableLabel } from '@/features/floor/utils';
 
 type StatusFilter = (typeof RESERVATION_STATUSES)[number] | 'All';
 
@@ -135,11 +136,6 @@ export default function ReservationsPage() {
     }
   }
 
-  function getTableLabel(tableId: string | null) {
-    const table = tables.find((t) => t.id === tableId);
-    return table ? `T${table.number}` : '—';
-  }
-
   return (
     <>
       <PageHeader
@@ -220,7 +216,7 @@ export default function ReservationsPage() {
                       <span> {reservation.guests} </span>
                     </div>
                   </Table.Cell>
-                  <Table.Cell>{getTableLabel(reservation.tableId)}</Table.Cell>
+                  <Table.Cell>{getTableLabel(reservation.tableId, tables)}</Table.Cell>
                   <Table.Cell className="text-muted">
                     <p className="max-w-56 truncate">{reservation.note ?? '-'}</p>
                   </Table.Cell>

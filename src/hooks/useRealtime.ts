@@ -16,18 +16,22 @@ export function useRealtime() {
     socket.on('order.created', () => {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
     });
     socket.on('order.updated', () => {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
     });
     socket.on('reservation.created', () => {
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
     });
     socket.on('reservation.updated', () => {
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
     });
     socket.on('dish.availabilityChanged', () => {
       queryClient.invalidateQueries({ queryKey: ['dishes'] });
