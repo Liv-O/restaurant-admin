@@ -111,3 +111,27 @@ export type ActiveOrderSummary = {
 };
 
 export type NextReservation = { id: string; guestName: string; startsAt: string; guests: number };
+
+// One point of the revenue chart. Only hours with revenue come back, so gaps are possible.
+export type HourlyRevenue = {
+  hour: number; // 0–23, in the restaurant's timezone
+  revenue: number; // cents
+};
+
+export type TopDish = {
+  dishId: Dish['id'];
+  name: Dish['name'];
+  sold: number;
+};
+
+// GET /stats/today (admin only). All money values are in cents.
+export type TodayStats = {
+  revenue: number;
+  ordersCount: number;
+  openOrdersCount: number;
+  tablesOccupied: number;
+  tablesTotal: number;
+  reservationsCount: number;
+  revenueByHour: HourlyRevenue[];
+  topDishes: TopDish[];
+};
