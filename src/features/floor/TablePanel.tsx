@@ -20,6 +20,7 @@ import useAddOrderItems from '../orders/useAddOrderItems';
 import NewOrderForm from '../orders/NewOrderForm';
 import useReservations from '../reservations/useReservations';
 import useUpdateReservation from '../reservations/useUpdateReservation';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 type TablePanelProps = {
   table: Table | undefined;
@@ -196,9 +197,11 @@ function OccupiedTableInfo({ table }: OccupiedTableInfoProps) {
   const { mutate: updateOrderStatus, isPending: isUpdatingOrderStatus } = useUpdateOrderStatus();
   const draft = useAppSelector((state) => selectDraft(state, table.id));
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
   const { mutate: addItems, isPending: isAddingItems } = useAddOrderItems();
   const nextAction = order ? ORDER_NEXT_ACTION[order.status] : undefined;
   const isNew = order?.status === 'new';
+
   return (
     <>
       <div className="grid grid-cols-3 gap-2">
@@ -296,6 +299,13 @@ function OccupiedTableInfo({ table }: OccupiedTableInfoProps) {
                 {isUpdatingOrderStatus ? 'Updating...' : nextAction.label}
               </Button>
             )}
+            <Button
+              variant="ghost"
+              className="w-full text-danger"
+              onClick={() => setIsCancelOpen(true)}
+            >
+              Cancel order
+            </Button>
 
             {!isNew && !nextAction && (
               <p className="text-center text-sm text-muted">Waiting for the kitchen…</p>
@@ -310,6 +320,29 @@ function OccupiedTableInfo({ table }: OccupiedTableInfoProps) {
               }}
             >
               <DishPicker tableId={table.id} />
+            </Modal>
+          )}
+          {isCancelOpen && (
+            <Modal
+              title="Cancel order?"
+              onClose={() => {
+                setIsCancelOpen(false);
+              }}
+            >
+              <ConfirmDialog
+                message={`Cancel order #${order.number} for table ${table.number}? The table will become free. This can't be undone.`}
+                confirmLabel="Cancel order"
+                cancelLabel="Keep order"
+                onConfirm={() => {
+                  updateOrderStatus(
+                    { id: order.id, status: 'cancelled' },
+                    { onSuccess: () => setIsCancelOpen(false) },
+                  );
+                }}
+                onCancel={() => {
+                  setIsCancelOpen(false);
+                }}
+              ></ConfirmDialog>
             </Modal>
           )}
         </>
