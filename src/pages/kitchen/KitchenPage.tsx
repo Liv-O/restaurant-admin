@@ -2,6 +2,7 @@ import PageHeader from '@/components/PageHeader';
 import OrderCard from '@/features/kitchen/OrderCard';
 import useOrders from '@/features/kitchen/useOrders';
 import useUpdateOrderStatus from '@/features/kitchen/useUpdateOrderStatus';
+import useHasRole from '@/features/auth/useHasRole';
 import { useNow } from '@/hooks/useNow';
 import { useAppSelector } from '@/store/hooks';
 import { selectIsConnected } from '@/store/realtimeSlice';
@@ -28,6 +29,7 @@ export default function KitchenPage() {
   const readyOrders = sortedOrders.filter((o) => o.status === 'ready');
   const activeOrdersCount = newOrders.length + readyOrders.length + cookingOrders.length;
   const isConnected = useAppSelector((state) => selectIsConnected(state));
+  const canCook = useHasRole(['admin', 'kitchen']);
 
   return (
     <>
@@ -64,7 +66,9 @@ export default function KitchenPage() {
           title="New"
           orders={newOrders}
           now={now}
-          action={{ label: 'Start cooking', nextStatus: 'cooking', variant: 'info' }}
+          action={
+            canCook ? { label: 'Start cooking', nextStatus: 'cooking', variant: 'info' } : undefined
+          }
           onChangeStatus={updateStatus}
           updatingOrderId={updatingOrderId}
           tone="new"
@@ -73,7 +77,9 @@ export default function KitchenPage() {
           title="Cooking"
           orders={cookingOrders}
           now={now}
-          action={{ label: 'Mark ready', nextStatus: 'ready', variant: 'primary' }}
+          action={
+            canCook ? { label: 'Mark ready', nextStatus: 'ready', variant: 'primary' } : undefined
+          }
           onChangeStatus={updateStatus}
           updatingOrderId={updatingOrderId}
           tone="cooking"

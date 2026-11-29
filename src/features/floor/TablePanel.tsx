@@ -1,5 +1,5 @@
-import type { CreateOrderBody, Table } from '@/types';
-import { Armchair, LoaderCircle, MousePointerClickIcon, Plus } from 'lucide-react';
+import type { CreateOrderBody, Order, OrderItem, Table } from '@/types';
+import { Armchair, LoaderCircle, Minus, MousePointerClickIcon, Plus, X } from 'lucide-react';
 import { TABLE_STATUS_STYLES } from './constants';
 import Button from '@/components/ui/Button';
 import { format } from 'date-fns';
@@ -20,6 +20,9 @@ import useAddOrderItems from '../orders/useAddOrderItems';
 import NewOrderForm from '../orders/NewOrderForm';
 import useReservations from '../reservations/useReservations';
 import useUpdateReservation from '../reservations/useUpdateReservation';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import useUpdateOrderItem from '../orders/useUpdateOrderItem';
+import useDeleteOrderItem from '../orders/useDeleteOrderItem';
 
 type TablePanelProps = {
   table: Table | undefined;
@@ -196,9 +199,28 @@ function OccupiedTableInfo({ table }: OccupiedTableInfoProps) {
   const { mutate: updateOrderStatus, isPending: isUpdatingOrderStatus } = useUpdateOrderStatus();
   const draft = useAppSelector((state) => selectDraft(state, table.id));
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
   const { mutate: addItems, isPending: isAddingItems } = useAddOrderItems();
+  const { mutate: updateItem } = useUpdateOrderItem();
+
+  const { mutate: deleteItem } = useDeleteOrderItem();
   const nextAction = order ? ORDER_NEXT_ACTION[order.status] : undefined;
   const isNew = order?.status === 'new';
+
+  function removeItem(itemId: string, order: Order) {
+    if (order.items.length === 1) setIsCancelOpen(true);
+    else deleteItem({ orderId: order.id, itemId });
+  }
+  function decreaseItem(item: OrderItem, order: Order) {
+    if (item.quantity > 1)
+      updateItem({
+        itemId: item.id,
+        orderId: order.id,
+        quantity: item.quantity - 1,
+      });
+    else removeItem(item.id, order);
+  }
+
   return (
     <>
       <div className="grid grid-cols-3 gap-2">
@@ -223,15 +245,59 @@ function OccupiedTableInfo({ table }: OccupiedTableInfoProps) {
 
             <ul className="flex flex-col divide-y divide-input">
               {order.items.map((item) => (
-                <li className="flex items-start gap-3 py-3 text-sm" key={item.id}>
-                  <span className="w-6 shrink-0 font-bold text-primary">{item.quantity}x</span>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-medium text-ink">{item.dishName}</span>
-                    {item.note && <span className="text-xs text-tone-amber-ink">{item.note}</span>}
+                <li key={item.id} className="flex flex-col gap-2 py-3 text-sm">
+                  <div className="flex items-start gap-3">
+                    <span className="w-6 shrink-0 font-bold text-primary">{item.quantity}x</span>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="font-medium text-ink">{item.dishName}</span>
+                      {item.note && (
+                        <span className="text-xs text-tone-amber-ink">{item.note}</span>
+                      )}
+                    </div>
+                    <span className="shrink-0 font-medium text-ink">
+                      {formatPrice(item.priceAtOrder * item.quantity)}
+                    </span>
                   </div>
-                  <span className="shrink-0 font-medium text-ink">
-                    {formatPrice(item.priceAtOrder * item.quantity)}
-                  </span>
+
+                  {isNew && (
+                    <div className="ml-9 flex items-center gap-2">
+                      <div className="flex h-8 items-center overflow-hidden rounded-lg border border-input">
+                        <button
+                          type="button"
+                          aria-label={`Fewer ${item.dishName}`}
+                          onClick={() => decreaseItem(item, order)}
+                          className="flex size-8 items-center justify-center bg-bg"
+                        >
+                          <Minus className="size-3.5" />
+                        </button>
+                        <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
+                        <button
+                          type="button"
+                          aria-label={`More ${item.dishName}`}
+                          onClick={
+                            () => {
+                              updateItem({
+                                itemId: item.id,
+                                orderId: order.id,
+                                quantity: item.quantity + 1,
+                              });
+                            } /* TODO: updateItem → quantity + 1 */
+                          }
+                          className="flex size-8 items-center justify-center bg-bg"
+                        >
+                          <Plus className="size-3.5" />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${item.dishName}`}
+                        onClick={() => removeItem(item.id, order)}
+                        className="rounded-md p-1 text-muted hover:bg-bg hover:text-danger"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -301,6 +367,13 @@ function OccupiedTableInfo({ table }: OccupiedTableInfoProps) {
               <p className="text-center text-sm text-muted">Waiting for the kitchen…</p>
             )}
           </div>
+          <Button
+            variant="ghost"
+            className="w-full text-danger"
+            onClick={() => setIsCancelOpen(true)}
+          >
+            Cancel order
+          </Button>
 
           {isMenuOpen && (
             <Modal
@@ -310,6 +383,29 @@ function OccupiedTableInfo({ table }: OccupiedTableInfoProps) {
               }}
             >
               <DishPicker tableId={table.id} />
+            </Modal>
+          )}
+          {isCancelOpen && (
+            <Modal
+              title="Cancel order?"
+              onClose={() => {
+                setIsCancelOpen(false);
+              }}
+            >
+              <ConfirmDialog
+                message={`Cancel order #${order.number} for table ${table.number}? The table will become free. This can't be undone.`}
+                confirmLabel="Cancel order"
+                cancelLabel="Keep order"
+                onConfirm={() => {
+                  updateOrderStatus(
+                    { id: order.id, status: 'cancelled' },
+                    { onSuccess: () => setIsCancelOpen(false) },
+                  );
+                }}
+                onCancel={() => {
+                  setIsCancelOpen(false);
+                }}
+              ></ConfirmDialog>
             </Modal>
           )}
         </>
