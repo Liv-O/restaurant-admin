@@ -15,7 +15,7 @@ import useDishes from '@/features/menu/useDishes';
 import useUpdateDishAvailability from '@/features/menu/useUpdateDishAvailability';
 import useCategories from '@/features/menu/useCategories';
 import type { Category } from '@/types';
-import useMe from '@/features/auth/useMe';
+import useHasRole from '@/features/auth/useHasRole';
 
 type CategoryFilter = 'All' | Category['id'];
 
@@ -23,7 +23,8 @@ export default function MenuPage() {
   const { data: dishes = [], isPending: isDishesPending, error } = useDishes();
   const { mutate: updateDishAvailability } = useUpdateDishAvailability();
   const { data: categories = [] } = useCategories();
-  const { data: me } = useMe();
+  const isAdmin = useHasRole(['admin']);
+  const canToggleAvailability = useHasRole(['admin', 'kitchen']);
 
   const [selectedFilter, setSelectedFilter] = useState<CategoryFilter>('All');
 
@@ -45,9 +46,11 @@ export default function MenuPage() {
         title="Menu"
         subtitle={`${totalDishesCount} dishes · ${unavailableDishesCount} unavailable today`}
         action={
-          <Button disabled={me?.role !== 'admin'}>
-            <Plus size={18} /> Add dish
-          </Button>
+          isAdmin && (
+            <Button>
+              <Plus size={18} /> Add dish
+            </Button>
+          )
         }
       />
       <div className="mt-4 flex flex-wrap gap-2">
@@ -72,7 +75,13 @@ export default function MenuPage() {
           <p className="py-10 text-center text-muted">No dishes found.</p>
         )}
         {!isDishesPending && !error && visibleDishes.length > 0 && (
-          <Table columns={['Dish', 'Category', 'Price', 'Availability', '']}>
+          <Table
+            columns={
+              isAdmin
+                ? ['Dish', 'Category', 'Price', 'Availability', '']
+                : ['Dish', 'Category', 'Price', 'Availability']
+            }
+          >
             <Table.Header />
             <Table.Body
               data={visibleDishes}
@@ -97,22 +106,19 @@ export default function MenuPage() {
                     <Switch
                       className="mr-2"
                       checked={dish.isAvailable}
-                      disabled={me?.role !== 'admin' && me?.role !== 'kitchen'}
+                      disabled={!canToggleAvailability}
                       onChange={(e) => toggleAvailability(dish.id, e.target.checked)}
                       aria-label={dish.name}
                     />
                     {/* {dish.isAvailable ? 'Available' : 'Unavailable'} */}
                   </Table.Cell>
-                  <Table.Cell>
-                    <Button
-                      disabled={me?.role !== 'admin'}
-                      variant="outline"
-                      size="icon"
-                      aria-label={`Edit ${dish.name}`}
-                    >
-                      <Pencil />
-                    </Button>
-                  </Table.Cell>
+                  {isAdmin && (
+                    <Table.Cell>
+                      <Button variant="outline" size="icon" aria-label={`Edit ${dish.name}`}>
+                        <Pencil />
+                      </Button>
+                    </Table.Cell>
+                  )}
                 </Table.Row>
               )}
             />
