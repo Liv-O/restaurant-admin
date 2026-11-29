@@ -25,3 +25,17 @@ export async function addOrderItems(orderId: string, items: CreateOrderBody['ite
   const response = await api.post<Order>(`/orders/${orderId}/items`, { items });
   return response.data;
 }
+
+export async function updateOrderItem(
+  orderId: string,
+  itemId: string,
+  quantity: number,
+): Promise<Order> {
+  const response = await api.patch<Order>(`/orders/${orderId}/items/${itemId}`, { quantity });
+  return response.data;
+}
+
+export async function deleteOrderItem(orderId: string, itemId: string): Promise<Order> {
+  const response = await api.delete<Order>(`/orders/${orderId}/items/${itemId}`);
+  return response.data;
+}
