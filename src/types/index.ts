@@ -135,3 +135,11 @@ export type TodayStats = {
   revenueByHour: HourlyRevenue[];
   topDishes: TopDish[];
 };
+
+export type DishBody = {
+  categoryId: string;
+  name: string;
+  description?: string;
+  price: number;
+  tags?: Tag[];
+};

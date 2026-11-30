@@ -1,7 +1,7 @@
 import type { TableStatus } from '@/types';
 import type { Zone } from '@/types';
 
-export const ZONES = ['main', 'terrace'] as const;
+export const ZONES = ['main', 'terrace', 'bar'] as const;
 
 // Same values the backend computes: busy = has an active order, reserved = booking within 2 hours.
 export const TABLE_STATUSES = ['free', 'reserved', 'busy'] as const;
@@ -11,6 +11,7 @@ export const TABLE_STATUSES = ['free', 'reserved', 'busy'] as const;
 export const ZONES_LABELS: Record<Zone, string> = {
   main: 'Main Hall',
   terrace: 'Terrace',
+  bar: 'Bar',
 };
 
 // Fixed points of reference shown above the tables grid.
@@ -27,6 +28,10 @@ export const ZONE_LANDMARKS: Record<Zone, Landmark[]> = {
     { label: 'Entrance', kind: 'passage', width: 'w-40' },
   ],
   terrace: [{ label: 'Street', kind: 'passage', width: 'flex-1' }],
+  bar: [
+    { label: 'Bar counter', kind: 'fixture', width: 'flex-1' },
+    { label: 'Lounge', kind: 'passage', width: 'w-40' },
+  ],
 };
 
 export const LANDMARK_KIND_STYLES: Record<Landmark['kind'], string> = {
