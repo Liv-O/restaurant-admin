@@ -186,4 +186,4 @@ npm run dev
 **Olha Shapoval**
 
 - GitHub: [@Liv-O](https://github.com/Liv-O)
-- LinkedIn: [your profile](https://www.linkedin.com/in/olha-shapoval-olha/) <!-- TODO -->
+- LinkedIn: [my profile](https://www.linkedin.com/in/olha-shapoval-olha/)
