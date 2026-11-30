@@ -14,10 +14,21 @@ import Switch from '@/components/ui/Switch';
 import useDishes from '@/features/menu/useDishes';
 import useUpdateDishAvailability from '@/features/menu/useUpdateDishAvailability';
 import useCategories from '@/features/menu/useCategories';
-import type { Category } from '@/types';
+import type { Category, Dish, DishBody, Tag } from '@/types';
 import useHasRole from '@/features/auth/useHasRole';
+import Modal from '@/components/Modal';
+import DishForm from '@/features/menu/DishForm';
+import useCreateDish from '@/features/menu/useCreateDish';
+import useUpdateDish from '@/features/menu/useUpdateDish';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import useDeleteDish from '@/features/menu/useDeleteDish';
 
 type CategoryFilter = 'All' | Category['id'];
+type DishModal =
+  | { mode: 'closed' }
+  | { mode: 'create' }
+  | { mode: 'edit'; dish: Dish }
+  | { mode: 'delete'; dish: Dish };
 
 export default function MenuPage() {
   const { data: dishes = [], isPending: isDishesPending, error } = useDishes();
@@ -27,6 +38,10 @@ export default function MenuPage() {
   const canToggleAvailability = useHasRole(['admin', 'kitchen']);
 
   const [selectedFilter, setSelectedFilter] = useState<CategoryFilter>('All');
+  const [modalMode, setModalMode] = useState<DishModal>({ mode: 'closed' });
+  const { mutate: createDish, isPending: isCreating } = useCreateDish();
+  const { mutate: editDish, isPending: isEditing } = useUpdateDish();
+  const { mutate: deleteDish, isPending: isDeleting } = useDeleteDish();
 
   const visibleDishes =
     selectedFilter === 'All'
@@ -40,6 +55,28 @@ export default function MenuPage() {
     updateDishAvailability({ id, isAvailable });
   }
 
+  function sameTags(a: Tag[], b: Tag[] | undefined) {
+    if (b === undefined) {
+      if (a.length !== 0) return false;
+      else return true;
+    }
+    return a.length === b.length && a.every((tag) => b.includes(tag));
+  }
+  function handleEditDish(dish: Dish, body: DishBody) {
+    const changes: Partial<DishBody> = {};
+    if (dish.name !== body.name) changes.name = body.name;
+    if (dish.description !== body.description) changes.description = body.description;
+    if (dish.category.id !== body.categoryId) changes.categoryId = body.categoryId;
+    if (dish.price !== body.price) changes.price = body.price;
+    if (!sameTags(dish.tags, body.tags)) changes.tags = body.tags;
+
+    if (Object.keys(changes).length === 0) {
+      setModalMode({ mode: 'closed' });
+      return;
+    }
+    editDish({ id: dish.id, changes }, { onSuccess: () => setModalMode({ mode: 'closed' }) });
+  }
+
   return (
     <>
       <PageHeader
@@ -47,7 +84,11 @@ export default function MenuPage() {
         subtitle={`${totalDishesCount} dishes · ${unavailableDishesCount} unavailable today`}
         action={
           isAdmin && (
-            <Button>
+            <Button
+              onClick={() => {
+                setModalMode({ mode: 'create' });
+              }}
+            >
               <Plus size={18} /> Add dish
             </Button>
           )
@@ -114,7 +155,12 @@ export default function MenuPage() {
                   </Table.Cell>
                   {isAdmin && (
                     <Table.Cell>
-                      <Button variant="outline" size="icon" aria-label={`Edit ${dish.name}`}>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label={`Edit ${dish.name}`}
+                        onClick={() => setModalMode({ mode: 'edit', dish })}
+                      >
                         <Pencil />
                       </Button>
                     </Table.Cell>
@@ -125,6 +171,39 @@ export default function MenuPage() {
           </Table>
         )}
       </Card>
+      {modalMode.mode === 'create' && (
+        <Modal onClose={() => setModalMode({ mode: 'closed' })} title="Add dish">
+          <DishForm
+            onSave={(body) =>
+              createDish(body, { onSuccess: () => setModalMode({ mode: 'closed' }) })
+            }
+            isSaving={isCreating}
+          />
+        </Modal>
+      )}
+      {modalMode.mode === 'edit' && (
+        <Modal onClose={() => setModalMode({ mode: 'closed' })} title="Edit dish">
+          <DishForm
+            onSave={(body) => handleEditDish(modalMode.dish, body)}
+            isSaving={isEditing}
+            dish={modalMode.dish}
+            onDelete={() => setModalMode({ mode: 'delete', dish: modalMode.dish })}
+          />
+        </Modal>
+      )}
+      {modalMode.mode === 'delete' && (
+        <Modal onClose={() => setModalMode({ mode: 'closed' })} title="Delete dish?">
+          <ConfirmDialog
+            message={`Delete "${modalMode.dish.name}"? It will disappear from the menu, past orders stay unchanged.`}
+            confirmLabel={isDeleting ? 'Deleting…' : 'Delete dish'}
+            cancelLabel="Keep dish"
+            onConfirm={() => {
+              deleteDish(modalMode.dish.id, { onSuccess: () => setModalMode({ mode: 'closed' }) });
+            }}
+            onCancel={() => setModalMode({ mode: 'closed' })}
+          />
+        </Modal>
+      )}
     </>
   );
 }

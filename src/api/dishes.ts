@@ -1,4 +1,4 @@
-import type { Category, Dish, ListResponse, Tag } from '@/types';
+import type { Category, Dish, DishBody, ListResponse, Tag } from '@/types';
 import { api } from './client';
 
 // TODO: remove when backend fixes tags.
@@ -30,4 +30,16 @@ export async function updateDishAvailability(id: string, isAvailable: boolean) {
     },
   );
   return response.data;
+}
+
+export async function createDish(body: DishBody): Promise<void> {
+  await api.post('/dishes', body);
+}
+
+export async function updateDish(id: string, changes: Partial<DishBody>): Promise<void> {
+  await api.patch(`/dishes/${id}`, changes);
+}
+
+export async function deleteDish(id: string): Promise<void> {
+  await api.delete(`/dishes/${id}`);
 }
