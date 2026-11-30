@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'danger' | 'info';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'danger' | 'info' | 'danger-ghost';
 type Size = 'md' | 'lg' | 'sm' | 'icon' | 'icon-sm';
 
 type ButtonProps = ComponentProps<'button'> & {
@@ -15,6 +15,7 @@ const variants: Record<Variant, string> = {
   outline: 'border border-primary bg-white text-primary enabled:hover:bg-primary/10',
   danger: 'bg-danger text-white enabled:hover:bg-danger/90',
   info: 'bg-status-new text-white enabled:hover:bg-status-new/90',
+  'danger-ghost': 'bg-transparent text-danger enabled:hover:bg-danger-soft',
 };
 
 const sizes: Record<Size, string> = {

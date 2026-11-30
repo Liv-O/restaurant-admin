@@ -68,7 +68,7 @@ export default function DishForm({ onSave, dish, isSaving, onDelete }: DishFormP
       >
         <textarea
           rows={3}
-          className="resize-none rounded-[10px] border border-input px-3 py-2.5 text-[15px] focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15 focus-visible:outline-none"
+          className="resize-none rounded-[10px] border border-input px-3 py-2.5 text-[15px] font-normal focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15 focus-visible:outline-none"
           aria-describedby="dish-description-error"
           {...register('description')}
         />
@@ -126,15 +126,15 @@ export default function DishForm({ onSave, dish, isSaving, onDelete }: DishFormP
       </fieldset>
 
       <div className="flex justify-end gap-2.5 border-t border-line pt-4">
+        {onDelete && (
+          <Button variant="danger-ghost" className="mr-auto" onClick={onDelete}>
+            Delete dish
+          </Button>
+        )}
         <Button type="submit" disabled={isSaving}>
           {isSaving ? 'Saving…' : dish ? 'Save changes' : 'Add dish'}
         </Button>
       </div>
-      {onDelete && (
-        <Button variant="ghost" className="mr-auto text-danger" onClick={onDelete}>
-          Delete dish
-        </Button>
-      )}
     </form>
   );
 }

@@ -367,11 +367,7 @@ function OccupiedTableInfo({ table }: OccupiedTableInfoProps) {
               <p className="text-center text-sm text-muted">Waiting for the kitchen…</p>
             )}
           </div>
-          <Button
-            variant="ghost"
-            className="w-full text-danger"
-            onClick={() => setIsCancelOpen(true)}
-          >
+          <Button variant="danger-ghost" className="w-full" onClick={() => setIsCancelOpen(true)}>
             Cancel order
           </Button>
 

@@ -22,13 +22,15 @@ import useCreateDish from '@/features/menu/useCreateDish';
 import useUpdateDish from '@/features/menu/useUpdateDish';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import useDeleteDish from '@/features/menu/useDeleteDish';
+import CategoriesManager from '@/features/menu/CategoriesManager';
 
 type CategoryFilter = 'All' | Category['id'];
 type DishModal =
   | { mode: 'closed' }
   | { mode: 'create' }
   | { mode: 'edit'; dish: Dish }
-  | { mode: 'delete'; dish: Dish };
+  | { mode: 'delete'; dish: Dish }
+  | { mode: 'categories' };
 
 export default function MenuPage() {
   const { data: dishes = [], isPending: isDishesPending, error } = useDishes();
@@ -108,6 +110,17 @@ export default function MenuPage() {
             {category.name}
           </FilterChip>
         ))}
+
+        {isAdmin && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-auto"
+            onClick={() => setModalMode({ mode: 'categories' })}
+          >
+            Manage categories
+          </Button>
+        )}
       </div>
       <Card className="mt-6 overflow-hidden py-6">
         {isDishesPending && <p className="py-10 text-center text-muted">Loading dishes...</p>}
@@ -202,6 +215,11 @@ export default function MenuPage() {
             }}
             onCancel={() => setModalMode({ mode: 'closed' })}
           />
+        </Modal>
+      )}
+      {modalMode.mode === 'categories' && (
+        <Modal onClose={() => setModalMode({ mode: 'closed' })} title="Categories">
+          <CategoriesManager />
         </Modal>
       )}
     </>
