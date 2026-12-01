@@ -17,10 +17,16 @@ import { useNow } from '@/hooks/useNow';
 import { getTableDetails } from '@/features/floor/utils';
 import TablePanel from '@/features/floor/TablePanel';
 import useTables from '@/features/floor/useTables';
+import useHasRole from '@/features/auth/useHasRole';
+import Button from '@/components/ui/Button';
+import Modal from '@/components/Modal';
+import TablesManager from '@/features/floor/TablesManager';
 
 export default function FloorPage() {
   const [selectedZone, setSelectedZone] = useState<Zone>('main');
   const [selectedTableId, setSelectedTableId] = useState<string | undefined>(undefined);
+  const [isManageTablesOpen, setIsManageTablesOpen] = useState(false);
+  const isAdmin = useHasRole(['admin']);
 
   const { data: tables = [], isPending, error } = useTables();
 
@@ -51,20 +57,31 @@ export default function FloorPage() {
           title="Floor Plan"
           subtitle={today}
           action={
-            <div className="flex gap-1 rounded-xl bg-tone-gray p-1" role="group" aria-label="Zone">
-              {ZONES.map((zone) => {
-                return (
-                  <button
-                    key={zone}
-                    className="h-10 rounded-[9px] px-4.5 text-sm font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-pressed:bg-surface aria-pressed:font-bold aria-pressed:text-ink aria-pressed:shadow-sm"
-                    aria-pressed={zone === selectedZone}
-                    onClick={() => setSelectedZone(zone)}
-                  >
-                    {ZONES_LABELS[zone]}
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              {isAdmin && (
+                <Button variant="outline" size="sm" onClick={() => setIsManageTablesOpen(true)}>
+                  Manage tables
+                </Button>
+              )}
+              <div
+                className="flex gap-1 rounded-xl bg-tone-gray p-1"
+                role="group"
+                aria-label="Zone"
+              >
+                {ZONES.map((zone) => {
+                  return (
+                    <button
+                      key={zone}
+                      className="h-10 rounded-[9px] px-4.5 text-sm font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-pressed:bg-surface aria-pressed:font-bold aria-pressed:text-ink aria-pressed:shadow-sm"
+                      aria-pressed={zone === selectedZone}
+                      onClick={() => setSelectedZone(zone)}
+                    >
+                      {ZONES_LABELS[zone]}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           }
         ></PageHeader>
 
@@ -123,6 +140,15 @@ export default function FloorPage() {
       <aside className="sticky top-0 h-screen w-80 shrink-0 overflow-y-auto border-l border-line bg-surface p-7">
         <TablePanel table={selectedTable} />
       </aside>
+
+      {isManageTablesOpen && (
+        <Modal
+          title={`Tables · ${ZONES_LABELS[selectedZone]}`}
+          onClose={() => setIsManageTablesOpen(false)}
+        >
+          <TablesManager zone={selectedZone} tables={zoneTables} />
+        </Modal>
+      )}
     </div>
   );
 }

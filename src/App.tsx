@@ -11,6 +11,7 @@ import NotFoundPage from '@/pages/NotFoundPage';
 import AppLayout from './layouts/AppLayout';
 import Providers from './app/providers';
 import ProtectedRoute, { HomeRedirect } from './components/ProtectedRoute';
+import StaffPage from './pages/staff/StaffPage';
 
 export default function App() {
   return (
@@ -45,6 +46,7 @@ export default function App() {
               <Route index element={<HomeRedirect />} />
               <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
                 <Route path="dashboard" element={<DashboardPage />} />
+                <Route path="staff" element={<StaffPage />} />
               </Route>
 
               <Route element={<ProtectedRoute allowedRoles={['admin', 'waiter']} />}>

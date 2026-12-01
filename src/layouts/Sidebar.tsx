@@ -8,7 +8,7 @@ import { MdMenuBook } from 'react-icons/md';
 import { FaRegCalendarCheck } from 'react-icons/fa6';
 import logoUrl from '@/assets/favicon-bell.svg';
 import useMe from '@/features/auth/useMe';
-import { LogOut } from 'lucide-react';
+import { LogOut, Users } from 'lucide-react';
 import useLogout from '@/features/auth/useLogout';
 import type { Role } from '@/types';
 
@@ -21,6 +21,7 @@ type SidebarLink = {
 
 const links: SidebarLink[] = [
   { to: '/dashboard', label: 'Dashboard', icon: <LuLayoutDashboard />, roles: ['admin'] },
+
   { to: '/floor', label: 'Floor', icon: <CiBoxes />, roles: ['admin', 'waiter'] },
   {
     to: '/kitchen',
@@ -35,6 +36,7 @@ const links: SidebarLink[] = [
     icon: <FaRegCalendarCheck />,
     roles: ['admin', 'waiter'],
   },
+  { to: '/staff', label: 'Staff', icon: <Users size="1em" />, roles: ['admin'] },
 ];
 
 export default function Sidebar() {
