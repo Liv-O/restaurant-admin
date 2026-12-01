@@ -4,12 +4,9 @@ A web app for restaurant staff: reservations, a live floor plan, order taking, a
 
 The frontend works with a real REST + Socket.IO backend ([restaurant-bellmont-backend](https://github.com/greatpersonn/restaurant-bellmont-backend), NestJS + PostgreSQL).
 
-> 🚧 **Work in progress.** Admin pages for tables and staff and the deployment are in progress — see the [roadmap](#roadmap).
+**Live demo:** [restaurant-admin-five-tau.vercel.app](https://restaurant-admin-five-tau.vercel.app) — sign in with one of the [demo accounts](#demo-accounts).
 
-**Live demo:** https://restaurant-admin-five-tau.vercel.app/
-
-![Dashboard](docs/screenshots/dashboard.png)
-<!-- TODO: add screenshots to docs/screenshots/ (dashboard, floor, kitchen, reservations, menu) -->
+> The demo is public, so its data may have been changed by other visitors. The first request after a long pause can take a few seconds while the free server wakes up.
 
 ---
 
@@ -29,6 +26,7 @@ The frontend works with a real REST + Socket.IO backend ([restaurant-bellmont-ba
   - **Reserved table** — upcoming reservation details; _Seat & send to kitchen_ creates the order and seats the reservation
   - **Busy table** — order details (items, notes, prices at order time, subtotal), _Mark served_ → _Close table_, add or change items while the order is still new, cancel the order
 - Order drafts survive switching tables and closing the menu (Redux)
+- **Manage tables** (admin): add, edit and delete tables of a zone in a modal
 
 ### Kitchen display (all roles, actions for admin and kitchen)
 
@@ -55,6 +53,12 @@ The frontend works with a real REST + Socket.IO backend ([restaurant-bellmont-ba
 - Revenue by hour chart (Recharts), top dishes, active orders, next reservations
 - Updates in real time
 
+### Staff (admin)
+
+- Staff list with a role filter, role badges and an active switch
+- Add a staff member (name, email, password, role) and change roles
+- Deactivated staff can't sign in; an admin can't deactivate themselves or change their own role
+
 ---
 
 ## Tech stack
@@ -74,7 +78,7 @@ The frontend works with a real REST + Socket.IO backend ([restaurant-bellmont-ba
 
 ## Architecture highlights
 
-- **Server state vs client state.** Everything that lives on the server (dishes, tables, orders, reservations, stats) goes through TanStack Query. Redux holds only what exists on the client: per-table order drafts and the realtime connection status.
+- **Server state vs client state.** Everything that lives on the server (dishes, tables, orders, reservations, stats, staff) goes through TanStack Query. Redux holds only what exists on the client: per-table order drafts and the realtime connection status.
 - **Realtime by invalidation.** The socket only says _"something changed"_ (`order.updated`, `reservation.created`, …); the matching query keys are invalidated and fresh data is fetched from the REST API. After a reconnect everything is refetched, so missed events are not a problem.
 - **Hierarchical query keys.** `['orders']` (kitchen) and `['orders', id]` (table panel) are refreshed by a single `invalidateQueries({ queryKey: ['orders'] })`.
 - **Type-safe models with discriminated unions.** A table's `activeOrder` and `nextReservation` exist only for the statuses where the server sends them; modal state is a single union (`closed | create | edit | delete`).
@@ -82,6 +86,28 @@ The frontend works with a real REST + Socket.IO backend ([restaurant-bellmont-ba
 - **Sequential mutations.** Seating a reservation runs `POST /orders` → `confirmed` → `seated` with `mutateAsync`, stopping at the first error.
 - **Reusable UI kit.** `Button` (variants), `Badge`, `Card`, `FilterChip`, `Switch`, `FormField`, `Modal` (portal), `ConfirmDialog`, compound `Table`, `PageHeader`.
 - **Accessibility.** Labelled form fields and errors (`aria-invalid`, `aria-describedby`), `useId` for unique ids, keyboard-friendly toggles and chips, status always shown as text, not color alone.
+
+---
+
+## Deployment
+
+| Part                     | Hosting                                                       |
+| ------------------------ | ------------------------------------------------------------- |
+| Frontend                 | **Vercel**                                                    |
+| Backend (NestJS, Docker) | **Render** — a fork of the backend with `trust proxy` enabled |
+| Database (PostgreSQL 16) | **Neon**                                                      |
+
+```
+browser ──► Vercel (restaurant-admin…vercel.app)
+              ├─ /            → the React app
+              ├─ /api/*       → proxied to Render
+              └─ /socket.io/* → proxied to Render (long polling)
+```
+
+- **Why a proxy.** The session lives in an httpOnly cookie. Vercel and Render are different sites, and Safari and every iOS browser block cross-site cookies. Proxying `/api` and `/socket.io` through Vercel keeps the cookie first-party, so sign-in works in all browsers.
+- **Realtime in production** uses Socket.IO long polling, since Vercel rewrites don't support WebSocket. Events still arrive instantly; locally the client uses WebSocket.
+- **Config.** `VITE_API_URL=/api/v1` in production (relative, same origin); the socket URL is resolved against `window.location.origin`. All rewrites, including the SPA fallback to `index.html`, are in `vercel.json`.
+- Server secrets (`JWT_SECRET`, `DATABASE_URL`) live only in Render's environment; the frontend has no secrets.
 
 ---
 
@@ -100,7 +126,8 @@ src/
 │   ├── kitchen/
 │   ├── menu/
 │   ├── orders/
-│   └── reservations/
+│   ├── reservations/
+│   └── staff/
 ├── hooks/          # Shared hooks (useNow, useRealtime)
 ├── layouts/        # App layout and sidebar
 ├── lib/            # Helpers (formatPrice, formatElapsed)
@@ -155,14 +182,14 @@ npm run dev
 - [x] Real API with TanStack Query
 - [x] Menu: categories, availability, dish and category management
 - [x] Reservations: create, edit, statuses, table assignment
-- [x] Floor plan: zones, statuses, table panel
+- [x] Floor plan: zones, statuses, table panel, table management
 - [x] Orders: drafts (Redux), send to kitchen, edit while new, serve, close, cancel
 - [x] Kitchen display
 - [x] Realtime updates (Socket.IO)
 - [x] Dashboard
-- [ ] Admin pages: tables and staff
+- [x] Staff management
+- [x] Deployment (Vercel + Render + Neon)
 - [ ] Polish: error boundary, loading and empty states, filters in the URL, tablet layout
-- [ ] Deployment (Vercel + Render + Neon)
 
 ---
 
@@ -170,20 +197,24 @@ npm run dev
 
 - Items can be added or changed only while an order is **new** (backend rule).
 - A table is shown as reserved only within 2 hours before the reservation (backend rule).
-- Dashboard stats cover today only; hours follow the server time zone (`RESTAURANT_TIMEZONE`).
+- Dashboard stats cover today only.
+- Staff names and emails can't be edited, and staff can't be deleted — only deactivated (backend rule).
 - Order drafts are kept in memory and are lost on page reload.
 - One line per dish in a draft: the same dish cannot have two different notes.
+- Preview deployments on Vercel can't sign in: the backend allows only the production origin.
 - Not implemented: dish photos (needs external file storage), pagination (not supported by the API yet), assigning an order to another waiter.
 
 ---
 
 ## Credits
 
-- Backend: [restaurant-bellmont-backend](https://github.com/greatpersonn/restaurant-bellmont-backend)
+- Backend: [restaurant-bellmont-backend](https://github.com/greatpersonn/restaurant-bellmont-backend) — built by [greatpersonn](https://github.com/greatpersonn).
+  I built the frontend in this repository, integrated it with the API and deployed both parts
+  (the backend runs from a fork with a small proxy-related change).
 
 ## Author
 
 **Olha Shapoval**
 
 - GitHub: [@Liv-O](https://github.com/Liv-O)
-- LinkedIn: [my profile](https://www.linkedin.com/in/olha-shapoval-olha/)
+- LinkedIn: [olha-shapoval-olha](https://www.linkedin.com/in/olha-shapoval-olha/)
