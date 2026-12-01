@@ -10,7 +10,11 @@ export function useRealtime() {
   const dispatch = useAppDispatch();
   useEffect(() => {
     // 1. Відкрити лінію. withCredentials — щоб браузер надіслав cookie (як в axios)
-    const socket = io(SOCKET_URL, { withCredentials: true });
+    const socket = io(SOCKET_URL, {
+      withCredentials: true,
+      // The Vercel proxy can't upgrade to WebSocket, so production stays on long polling
+      transports: import.meta.env.PROD ? ['polling'] : ['polling', 'websocket'],
+    });
 
     // 2. Підписатися на події:
     socket.on('order.created', () => {
