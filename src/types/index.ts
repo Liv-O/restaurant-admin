@@ -103,6 +103,16 @@ export type User = {
   role: Role;
 };
 
+// GET /users (admin only). Staff are never deleted, only deactivated.
+export type StaffMember = User & {
+  isActive: boolean;
+};
+
+// Body for POST /users. Password must be at least 8 characters.
+export type NewStaffMember = Pick<User, 'name' | 'email' | 'role'> & {
+  password: string;
+};
+
 export type ActiveOrderSummary = {
   id: string;
   guests: number;
