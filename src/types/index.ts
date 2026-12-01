@@ -143,3 +143,10 @@ export type DishBody = {
   price: number;
   tags?: Tag[];
 };
+
+// Body for POST /tables. PATCH takes the same fields, all optional.
+export type TableBody = {
+  number: number;
+  seats: number;
+  zone: Zone;
+};

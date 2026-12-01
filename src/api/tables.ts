@@ -1,4 +1,4 @@
-import type { ListResponse, Table } from '@/types';
+import type { ListResponse, Table, TableBody } from '@/types';
 import { api } from './client';
 import { ZONES } from '@/features/floor/constants';
 
@@ -6,6 +6,18 @@ export async function getTables(): Promise<Table[]> {
   const response = await api.get<ListResponse<Table>>('/tables');
   const neededZoneTables = response.data.data.filter((t) => ZONES.includes(t.zone));
   return neededZoneTables;
+}
+
+export async function createTable(body: TableBody): Promise<void> {
+  await api.post('/tables', body);
+}
+
+export async function updateTable(id: string, changes: Partial<TableBody>): Promise<void> {
+  await api.patch(`/tables/${id}`, changes);
+}
+
+export async function deleteTable(id: string): Promise<void> {
+  await api.delete(`/tables/${id}`);
 }
 
 // export async function closeTable(_id: string): Promise<Table> {
