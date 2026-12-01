@@ -1,0 +1,10 @@
+{
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "https://bellmont-api-onk3.onrender.com/api/$1" },
+    {
+      "source": "/socket.io/(.*)",
+      "destination": "https://bellmont-api-onk3.onrender.com/socket.io/$1"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
