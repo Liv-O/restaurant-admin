@@ -21,20 +21,44 @@ import useHasRole from '@/features/auth/useHasRole';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/Modal';
 import TablesManager from '@/features/floor/TablesManager';
+import { useSearchParams } from 'react-router';
+
+// ?zone= comes from the URL, so it can be anything: accept only known zones
+function isZone(value: string | null): value is Zone {
+  return value !== null && (ZONES as readonly string[]).includes(value);
+}
 
 export default function FloorPage() {
-  const [selectedZone, setSelectedZone] = useState<Zone>('main');
-  const [selectedTableId, setSelectedTableId] = useState<string | undefined>(undefined);
   const [isManageTablesOpen, setIsManageTablesOpen] = useState(false);
   const isAdmin = useHasRole(['admin']);
 
   const { data: tables = [], isPending, error } = useTables();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Zone and table live in the URL (?zone=main&table=…): F5 keeps them, Back restores them
+  const zoneParam = searchParams.get('zone');
+  const selectedZone: Zone = isZone(zoneParam) ? zoneParam : 'main';
+  const selectedTableId = searchParams.get('table') ?? undefined;
 
   const zoneTables: Table[] = tables.filter((table) => table.zone === selectedZone);
   const selectedTable = zoneTables.find((table) => table.id === selectedTableId);
 
   const now = useNow(60_000);
 
+  function selectZone(zone: Zone) {
+    setSearchParams((prev) => {
+      prev.set('zone', zone);
+      prev.delete('table'); // a table from another zone is not on this plan
+      return prev;
+    });
+  }
+
+  function selectTable(tableId: string) {
+    setSearchParams((prev) => {
+      prev.set('table', tableId);
+      return prev;
+    });
+  }
   const tableCount = zoneTables.reduce<Record<TableStatus, number>>(
     (acc, table) => {
       acc[table.status] += 1;
@@ -74,7 +98,7 @@ export default function FloorPage() {
                       key={zone}
                       className="h-10 rounded-[9px] px-4.5 text-sm font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-pressed:bg-surface aria-pressed:font-bold aria-pressed:text-ink aria-pressed:shadow-sm"
                       aria-pressed={zone === selectedZone}
-                      onClick={() => setSelectedZone(zone)}
+                      onClick={() => selectZone(zone)}
                     >
                       {ZONES_LABELS[zone]}
                     </button>
@@ -128,7 +152,7 @@ export default function FloorPage() {
                     tableInfo={table}
                     tableStatus={TABLE_STATUS_STYLES[table.status].label}
                     details={getTableDetails(table, now)}
-                    onClick={() => setSelectedTableId(table.id)}
+                    onClick={() => selectTable(table.id)}
                     aria-pressed={table.id === selectedTableId}
                   ></TableCard>
                 );
