@@ -93,9 +93,23 @@ export default function NewReservationForm({
 
     control, // підглянути значення поля
     setValue, // змінити значення поля з коду
+    setError, // показати свою помилку на полі, як від Zod
   } = useForm<NewReservationValues>({ defaultValues, resolver: zodResolver(newReservationSchema) });
 
+  const { data: tables = [] } = useTables();
+  const quantity = useWatch({ control, name: 'partySize' });
+  const selectedTableId = useWatch({ control, name: 'tableId' });
+  const selectedTable = tables.find((table) => table.id === selectedTableId);
+  const isTableTooSmall = !!selectedTable && selectedTable.seats < quantity;
+
   function onSubmit(data: NewReservationValues) {
+    if (selectedTable && selectedTable.seats < data.partySize) {
+      setError('tableId', {
+        message: `Table T${selectedTable.number} seats only ${selectedTable.seats}`,
+      });
+      return; // не зберігаємо
+    }
+
     const newReservation: Omit<Reservation, 'id'> = {
       tableId: data.tableId || null,
       guestName: data.guestName,
@@ -108,8 +122,7 @@ export default function NewReservationForm({
 
     onSave(newReservation);
   }
-  const { data: tables = [] } = useTables();
-  const quantity = useWatch({ control, name: 'partySize' });
+
   // Keep the reservation's current table even if it's too small now,
   // otherwise the select silently falls back to "No table" and saving drops it.
   const suitableTables = tables.filter(
@@ -214,21 +227,31 @@ export default function NewReservationForm({
           )}
         </div>
 
-        <FormField label="Table" error={errors.tableId?.message} errorId="tableId-error">
-          <select
-            className="h-11 rounded-[10px] border border-input px-3 text-[15px] font-medium focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15 focus-visible:outline-none aria-invalid:border-danger aria-invalid:bg-danger-soft"
-            aria-describedby="tableId-error"
-            aria-invalid={!!errors.tableId}
-            {...register('tableId')}
-          >
-            <option value="">No table</option>
-            {suitableTables.map((table) => (
-              <option key={table.id} value={table.id}>
-                T{table.number} · {table.seats} seats · {ZONES_LABELS[table.zone]}
-              </option>
-            ))}
-          </select>
-        </FormField>
+        <div className="flex flex-col gap-1.5">
+          <FormField label="Table" error={errors.tableId?.message} errorId="tableId-error">
+            <select
+              className="h-11 rounded-[10px] border border-input px-3 text-[15px] font-medium focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15 focus-visible:outline-none aria-invalid:border-danger aria-invalid:bg-danger-soft"
+              aria-describedby="tableId-error tableId-hint"
+              aria-invalid={!!errors.tableId || isTableTooSmall}
+              {...register('tableId')}
+            >
+              <option value="">No table</option>
+              {suitableTables.map((table) => (
+                <option key={table.id} value={table.id}>
+                  T{table.number} · {table.seats} seats · {ZONES_LABELS[table.zone]}
+                  {table.seats < quantity && ' — too small'}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          {/* Hint before submit; once the submit error is shown, it says the same, so hide the hint */}
+          {isTableTooSmall && !errors.tableId && (
+            <span id="tableId-hint" className="text-xs text-danger">
+              Table T{selectedTable.number} seats only {selectedTable.seats} guests — choose a
+              bigger table
+            </span>
+          )}
+        </div>
         {reservationData && (
           <fieldset className="col-span-2 flex flex-col gap-1.5">
             <legend className="mb-1.5 text-[13px] font-bold">Status</legend>
