@@ -23,3 +23,6 @@ export const TIME_SLOTS = Array.from(
   },
 );
 // ['12:00', '12:30', ..., '22:30']
+
+// How long one booking holds a table: two bookings closer than this conflict.
+export const RESERVATION_DURATION_MINUTES = 120;

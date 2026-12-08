@@ -3,14 +3,21 @@ import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import FormField from '@/components/ui/FormField';
-import { format, isBefore, parse } from 'date-fns';
-import { TIME_SLOTS } from './constants';
+import { differenceInMinutes, format, isBefore, parse } from 'date-fns';
+import { RESERVATION_DURATION_MINUTES, TIME_SLOTS } from './constants';
+import useReservations from './useReservations';
 import type { Reservation } from '@/types';
 import useTables from '../floor/useTables';
 import { ZONES_LABELS } from '../floor/constants';
 
 const MIN_QTY = 1;
 const MAX_QTY = 20;
+
+// date 'yyyy-MM-dd' + time 'HH:mm' → Date; undefined while either field is empty
+function toDateTime(date: string | undefined, time: string | undefined): Date | undefined {
+  if (!date || !time) return undefined;
+  return parse(`${date} ${time}`, 'yyyy-MM-dd HH:mm', new Date());
+}
 
 type NewReservationFormProps = {
   onClose: () => void;
@@ -47,8 +54,8 @@ const newReservationSchema = z
   })
   .refine(
     ({ date, time }) => {
-      if (!date || !time) return true; // порожні поля вже ловлять .min(1) вище
-      const dateTime = parse(`${date} ${time}`, 'yyyy-MM-dd HH:mm', new Date());
+      const dateTime = toDateTime(date, time);
+      if (!dateTime) return true; // порожні поля вже ловлять .min(1) вище
       return !isBefore(dateTime, new Date());
     },
     { error: 'This time has already passed', path: ['time'] },
@@ -102,6 +109,25 @@ export default function NewReservationForm({
   const selectedTable = tables.find((table) => table.id === selectedTableId);
   const isTableTooSmall = !!selectedTable && selectedTable.seats < quantity;
 
+  const { data: reservations = [] } = useReservations();
+  const date = useWatch({ control, name: 'date' });
+  const time = useWatch({ control, name: 'time' });
+  const chosenDateTime = toDateTime(date, time);
+
+  // tableId → start of the booking that overlaps the chosen time
+  const bookedTables = new Map<string, string>();
+  if (chosenDateTime) {
+    for (const r of reservations) {
+      const isActive = r.status === 'pending' || r.status === 'confirmed';
+      const isOtherReservation = r.id !== reservationData?.id; // не конфліктувати з собою
+      const overlaps =
+        Math.abs(differenceInMinutes(r.startsAt, chosenDateTime)) < RESERVATION_DURATION_MINUTES;
+      if (isActive && isOtherReservation && r.tableId && overlaps) {
+        bookedTables.set(r.tableId, r.startsAt);
+      }
+    }
+  }
+
   function onSubmit(data: NewReservationValues) {
     if (selectedTable && selectedTable.seats < data.partySize) {
       setError('tableId', {
@@ -109,13 +135,19 @@ export default function NewReservationForm({
       });
       return; // не зберігаємо
     }
+    // The table could have been picked before the time changed: a disabled option stays selected
+    if (data.tableId && bookedTables.has(data.tableId)) {
+      setError('tableId', { message: 'This table is booked at that time' });
+      return;
+    }
 
     const newReservation: Omit<Reservation, 'id'> = {
       tableId: data.tableId || null,
       guestName: data.guestName,
       phone: data.guestPhone,
       guests: data.partySize,
-      startsAt: parse(`${data.date} ${data.time}`, 'yyyy-MM-dd HH:mm', new Date()).toISOString(),
+      // schema guarantees both fields are filled here
+      startsAt: toDateTime(data.date, data.time)!.toISOString(),
       status: data.status,
       note: data.note || null,
     };
@@ -236,12 +268,16 @@ export default function NewReservationForm({
               {...register('tableId')}
             >
               <option value="">No table</option>
-              {suitableTables.map((table) => (
-                <option key={table.id} value={table.id}>
-                  T{table.number} · {table.seats} seats · {ZONES_LABELS[table.zone]}
-                  {table.seats < quantity && ' — too small'}
-                </option>
-              ))}
+              {suitableTables.map((table) => {
+                const bookedAt = bookedTables.get(table.id);
+                return (
+                  <option key={table.id} value={table.id} disabled={!!bookedAt}>
+                    T{table.number} · {table.seats} seats · {ZONES_LABELS[table.zone]}
+                    {table.seats < quantity && ' — too small'}
+                    {bookedAt && ` — booked at ${format(bookedAt, 'HH:mm')}`}
+                  </option>
+                );
+              })}
             </select>
           </FormField>
           {/* Hint before submit; once the submit error is shown, it says the same, so hide the hint */}
